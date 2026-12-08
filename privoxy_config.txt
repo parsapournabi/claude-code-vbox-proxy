@@ -1,0 +1,55 @@
+# Privoxy configuration for the VirtualBox host.
+#
+# Architecture:
+#   Guest VM -> Privoxy on the host (HOST_ONLY_IP:9051)
+#             -> SSH SOCKS5 tunnel on the host (127.0.0.1:1080)
+#             -> VPS
+#
+# IMPORTANT:
+# 1. Replace HOST_ONLY_IP with the host's IP on the VirtualBox Host-only network.
+# 2. Replace HOST_ONLY_SUBNET with the corresponding Host-only subnet.
+# 3. Do not expose this unauthenticated proxy on a public interface.
+
+confdir /etc/privoxy
+logdir /var/log/privoxy
+
+actionsfile match-all.action
+actionsfile default.action
+actionsfile user.action
+
+filterfile default.filter
+filterfile user.filter
+
+logfile logfile
+
+# Listen on loopback for host-local applications and on the Host-only
+# interface for the VirtualBox guest.
+listen-address 127.0.0.1:9051
+# Example: listen-address 192.168.56.1:9051
+listen-address HOST_ONLY_IP:9051
+
+toggle 1
+enable-remote-toggle 0
+enable-remote-http-toggle 0
+enable-edit-actions 0
+enforce-blocks 0
+
+# Allow host-local connections and connections from the VirtualBox
+# Host-only subnet. Replace the example subnet with your actual subnet.
+permit-access 127.0.0.1
+# Example: permit-access 192.168.56.0/24
+permit-access HOST_ONLY_SUBNET
+
+buffer-limit 4096
+enable-proxy-authentication-forwarding 0
+forwarded-connect-retries 0
+accept-intercepted-requests 0
+allow-cgi-request-crunching 0
+split-large-forms 0
+keep-alive-timeout 5
+tolerate-pipelining 1
+socket-timeout 300
+max-client-connections 128
+
+# Forward HTTP/HTTPS requests through the local SSH SOCKS5 tunnel.
+forward-socks5 / 127.0.0.1:1080 .
